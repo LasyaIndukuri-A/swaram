@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telugu Song Timeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">Telugu Song <span>Timeline</span></div>
+  <h1 class="big">Hear the song. <em>Guess the year.</em></h1>
+  <p class="small">A party card game of Telugu film songs, from the 1950s to today.</p>
+  <ol class="steps">
+    <li>Scan a card's QR code with your phone camera.</li>
+    <li>The first scan asks which music app you use. After that, every card opens the song straight away.</li>
+    <li>Listen, then place the card in your timeline where you think it belongs.</li>
+    <li>Flip the card to see the year. Right place? You keep it.</li>
+    <li>First player with 10 cards in the right order wins.</li>
+  </ol>
+
+  <h2 class="sec">Your music app</h2>
+  <div class="apps" id="apps"></div>
+  <p class="small" id="saved" style="margin-top:10px"></p>
+
+  <h2 class="sec">Test deck</h2>
+  <p class="small" style="margin-top:0">Open any card without scanning, to check links.</p>
+  <div class="deck" id="deck"></div>
+</main>
+<script src="songs.js"></script>
+<script src="assets/app.js"></script>
+<script>
+{
+  const deck = document.getElementById('deck');
+  (window.SONGS || []).forEach(s => {
+    const a = document.createElement('a');
+    const nn = String(s.n).padStart(2, '0');
+    a.href = 'c/' + nn + '/'; a.textContent = nn; a.setAttribute('aria-label', 'Card ' + nn);
+    deck.appendChild(a);
+  });
+  const saved = document.getElementById('saved');
+  const show = id => { saved.textContent = id ? 'Saved on this phone: ' + TST.appById(id).name + '.' : ''; };
+  const prev = TST.load();
+  const render = sel => TST.picker(document.getElementById('apps'), sel, id => { render(id); show(id); });
+  render(prev ? prev.id : 'spotify'); show(prev && prev.id);
+}
+</script>
+</body>
+</html>
