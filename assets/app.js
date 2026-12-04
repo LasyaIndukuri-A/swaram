@@ -66,16 +66,32 @@
     main.appendChild(el("h1", { "class": "big" }, "Opening " + app.name + "…"));
     if (note) main.appendChild(el("p", { "class": "small" }, note));
     var btns = el("div", { "class": "apps" });
+    var ch = el("p", { "class": "small", style: "margin-top:18px" });
+    ch.appendChild(el("a", { href: "?pick" }, "Change music app"));
+
+    // iPhone: Apple only opens an app from a website after a tap. A tap on the
+    // normal https link opens the installed app directly (no pop-up) and the
+    // web player when the app is missing. So: one big button, no auto-jump.
+    if (IS_IOS && app.id === "spotify") {
+      main.querySelector(".spin").remove();
+      main.querySelector("h1").textContent = "Tap to play";
+      btns.appendChild(el("a", { "class": "btn go", href: url, style: "min-height:96px;font-size:22px" }, "▶  Play in " + app.name));
+      main.appendChild(btns);
+      var alt = el("p", { "class": "small", style: "margin-top:14px" });
+      alt.appendChild(document.createTextNode("Opens the web player instead of the app? "));
+      alt.appendChild(el("a", { href: deep }, "Try this link"));
+      main.appendChild(alt); main.appendChild(ch);
+      return;
+    }
+
     if (deep) btns.appendChild(el("a", { "class": "btn go", href: deep }, "Open the " + app.name + " app"));
     var web = el("a", { "class": "btn app", href: url, style: "justify-content:center" }, "No app? Play in the browser");
     web.addEventListener("click", function () { setBrowser(app.id); });
     btns.appendChild(web);
     main.appendChild(btns);
-    var ch = el("p", { "class": "small", style: "margin-top:18px" });
-    ch.appendChild(el("a", { href: "?pick" }, "Change music app"));
     main.appendChild(ch);
 
-    // Try the app first; the web page is only the fallback.
+    // Android: jump into the app automatically (falls back to the web by itself).
     if (deep && !browserOnly) location.href = deep;
     else location.replace(url);
   }
