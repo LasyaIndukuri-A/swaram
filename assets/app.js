@@ -58,18 +58,52 @@
   function go(id) {
     var url = card.links[id], app = appById(id), note = "";
     if (!url) { url = card.links.spotify; app = appById("spotify"); note = "Not on " + appById(id).name + " yet, so opening Spotify."; }
+    var deep = appLink(app.id, url);          // opens the installed app, or null
+    var browserOnly = prefersBrowser(app.id);  // player chose "play in browser" this game
     main.textContent = "";
     main.appendChild(el("span", { "class": "card-num" }, "Card " + num));
     main.appendChild(el("div", { "class": "spin", "aria-hidden": "true" }));
     main.appendChild(el("h1", { "class": "big" }, "Opening " + app.name + "…"));
     if (note) main.appendChild(el("p", { "class": "small" }, note));
-    var a = el("a", { "class": "btn go", href: url }, "Tap here if it doesn't open");
-    main.appendChild(a);
+    var btns = el("div", { "class": "apps" });
+    if (deep) btns.appendChild(el("a", { "class": "btn go", href: deep }, "Open the " + app.name + " app"));
+    var web = el("a", { "class": "btn app", href: url, style: "justify-content:center" }, "No app? Play in the browser");
+    web.addEventListener("click", function () { setBrowser(app.id); });
+    btns.appendChild(web);
+    main.appendChild(btns);
     var ch = el("p", { "class": "small", style: "margin-top:18px" });
-    var link = el("a", { href: "?pick" }, "Change music app");
-    ch.appendChild(link); main.appendChild(ch);
-    location.replace(url);
+    ch.appendChild(el("a", { href: "?pick" }, "Change music app"));
+    main.appendChild(ch);
+
+    // Try the app first; the web page is only the fallback.
+    if (deep && !browserOnly) location.href = deep;
+    else location.replace(url);
   }
+
+  // ----- App links -----
+  var UA = navigator.userAgent || "";
+  var IS_ANDROID = /android/i.test(UA);
+  var IS_IOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+
+  // Spotify: iPhone gets the spotify: link (opens the app directly).
+  // Android gets an intent that targets the Spotify app and falls back to the
+  // web page by itself when Spotify isn't installed. Computers use the web link.
+  function appLink(id, url) {
+    if (id === "spotify") {
+      var m = /open\.spotify\.com\/track\/([A-Za-z0-9]+)/.exec(url);
+      if (!m) return null;
+      if (IS_IOS) return "spotify:track:" + m[1];
+      if (IS_ANDROID) return "intent://open.spotify.com/track/" + m[1] +
+        "#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=" +
+        encodeURIComponent(url) + ";end";
+    }
+    return null;
+  }
+  function prefersBrowser(id) {
+    try { var v = JSON.parse(localStorage.getItem("tst-web-" + id) || "null"); return v && Date.now() - v < GAME_HOURS * 3600e3; }
+    catch (e) { return false; }
+  }
+  function setBrowser(id) { try { localStorage.setItem("tst-web-" + id, JSON.stringify(Date.now())); } catch (e) {} }
 
   if (!card) {
     main.appendChild(el("h1", { "class": "big" }, "Card not found"));
