@@ -65,6 +65,7 @@
     main.appendChild(el("div", { "class": "spin", "aria-hidden": "true" }));
     main.appendChild(el("h1", { "class": "big" }, "Opening " + app.name + "…"));
     if (note) main.appendChild(el("p", { "class": "small" }, note));
+    if (/\/search\?/.test(url)) main.appendChild(el("p", { "class": "small" }, "Opens a search in " + app.name + ". Play the first result."));
     var btns = el("div", { "class": "apps" });
     var ch = el("p", { "class": "small", style: "margin-top:18px" });
     ch.appendChild(el("a", { href: "?pick" }, "Change music app"));
@@ -72,15 +73,20 @@
     // iPhone: Apple only opens an app from a website after a tap. A tap on the
     // normal https link opens the installed app directly (no pop-up) and the
     // web player when the app is missing. So: one big button, no auto-jump.
-    if (IS_IOS && app.id === "spotify") {
+    if (IS_IOS) {
       main.querySelector(".spin").remove();
       main.querySelector("h1").textContent = "Tap to play";
-      btns.appendChild(el("a", { "class": "btn go", href: url, style: "min-height:96px;font-size:22px" }, "▶  Play in " + app.name));
+      var big = el("a", { "class": "btn go", href: url, style: "min-height:96px;font-size:22px;justify-content:center" }, "▶  Play in " + app.name);
+      big.style.background = app.color; big.style.color = app.id === "spotify" ? "#0b2a12" : "#fff";
+      btns.appendChild(big);
       main.appendChild(btns);
-      var alt = el("p", { "class": "small", style: "margin-top:14px" });
-      alt.appendChild(document.createTextNode("Opens the web player instead of the app? "));
-      alt.appendChild(el("a", { href: deep }, "Try this link"));
-      main.appendChild(alt); main.appendChild(ch);
+      if (deep) {
+        var alt = el("p", { "class": "small", style: "margin-top:14px" });
+        alt.appendChild(document.createTextNode("Opens the web player instead of the app? "));
+        alt.appendChild(el("a", { href: deep }, "Try this link"));
+        main.appendChild(alt);
+      }
+      main.appendChild(ch);
       return;
     }
 
@@ -104,14 +110,19 @@
   // Spotify: iPhone gets the spotify: link (opens the app directly).
   // Android gets an intent that targets the Spotify app and falls back to the
   // web page by itself when Spotify isn't installed. Computers use the web link.
+  // JioSaavn and YouTube Music work the same way on Android: an intent that
+  // targets the app's package with the normal https link, web as fallback.
+  // On iPhone they rely on the tap on the https link (see go()).
+  var PACKAGES = { spotify: "com.spotify.music", youtube_music: "com.google.android.apps.youtube.music", jiosaavn: "com.jio.media.jiobeats" };
   function appLink(id, url) {
     if (id === "spotify") {
       var m = /open\.spotify\.com\/track\/([A-Za-z0-9]+)/.exec(url);
       if (!m) return null;
       if (IS_IOS) return "spotify:track:" + m[1];
-      if (IS_ANDROID) return "intent://open.spotify.com/track/" + m[1] +
-        "#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=" +
-        encodeURIComponent(url) + ";end";
+    }
+    if (IS_ANDROID && PACKAGES[id] && /^https:\/\//.test(url)) {
+      return "intent://" + url.slice(8) + "#Intent;scheme=https;package=" + PACKAGES[id] +
+        ";S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
     }
     return null;
   }
